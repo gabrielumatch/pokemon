@@ -1,14 +1,14 @@
-import { Stack, Tabs } from "expo-router";
+import { Stack } from "expo-router";
 import { AuthProvider } from "@/contexts/AuthContext";
 
 export default function RootLayout() {
   return (
     <AuthProvider>
-      <Tabs>
-        <Tabs.Screen name="index" options={{ headerShown: false }} />
-        <Tabs.Screen name="store" options={{ headerShown: false }} />
-        <Tabs.Screen name="profile" options={{ headerShown: false }} />
-      </Tabs>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(auth)" />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="onboarding" />
+      </Stack>
     </AuthProvider>
   );
 }
