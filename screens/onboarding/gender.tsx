@@ -37,10 +37,9 @@ export default function Gender() {
 
     try {
       await AsyncStorage.setItem("@pokemon_trainer_gender", selectedGender);
-      await AsyncStorage.setItem("@pokemon_onboarding_completed", "true");
 
-      // Navigate to the main app
-      router.replace("/");
+      // Navigate to the starter Pokémon selection screen
+      router.push("/onboarding/starter-pokemon");
     } catch (e) {
       setError("Could not save your selection. Please try again.");
     }
@@ -83,13 +82,14 @@ export default function Gender() {
       {error ? <ErrorText>{error}</ErrorText> : null}
 
       <NextButton onPress={handleComplete}>
-        <NextButtonText>Start Adventure</NextButtonText>
+        <NextButtonText>Next</NextButtonText>
       </NextButton>
 
       <ProgressBar>
         <ProgressDot active={false} />
         <ProgressDot active={false} />
         <ProgressDot active={true} />
+        <ProgressDot active={false} />
       </ProgressBar>
     </GenderContainer>
   );
