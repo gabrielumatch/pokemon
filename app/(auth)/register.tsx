@@ -1,74 +1,88 @@
-import { View, Text, TextInput, Button, StyleSheet, Alert } from "react-native";
-import { Link } from "expo-router";
 import { useState } from "react";
+import { Link } from "expo-router";
 import { useAuth } from "@/contexts/AuthContext";
+import { GlobalPageStyled } from "@/src/global-style";
+import {
+  AuthContainer,
+  AuthTitle,
+  AuthInput,
+  AuthButton,
+  AuthButtonText,
+  AuthLink,
+  AuthLinkText,
+  LogoContainer,
+  Logo,
+  ErrorText,
+} from "@/src/modules/auth/auth.page.styled";
 
 export default function Register() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
   const { signUp, isLoading } = useAuth();
 
   const handleRegister = async () => {
+    if (!email || !password) {
+      setError("Please enter both email and password");
+      return;
+    }
+
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters");
+      return;
+    }
+
     try {
       await signUp(email, password);
-    } catch (error: any) {
-      Alert.alert("Registration Failed", error.message || "Please try again.");
+    } catch (err: any) {
+      setError(err.message || "Registration failed");
     }
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Register</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="Email"
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        keyboardType="email-address"
-      />
-      <TextInput
-        style={styles.input}
-        placeholder="Password"
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-      />
-      <Button
-        title={isLoading ? "Registering..." : "Register"}
-        onPress={handleRegister}
-        disabled={isLoading}
-      />
-      <Link href="/login" style={styles.link}>
-        Already have an account? Login
-      </Link>
-    </View>
+    <GlobalPageStyled>
+      <AuthContainer>
+        <LogoContainer>
+          <Logo source={require("@/assets/images/logo.png")} />
+        </LogoContainer>
+
+        <AuthTitle>Become a Trainer</AuthTitle>
+
+        {error ? <ErrorText>{error}</ErrorText> : null}
+
+        <AuthInput
+          placeholder="Email"
+          value={email}
+          onChangeText={(text: string) => {
+            setEmail(text);
+            setError("");
+          }}
+          autoCapitalize="none"
+          keyboardType="email-address"
+        />
+
+        <AuthInput
+          placeholder="Password"
+          value={password}
+          onChangeText={(text: string) => {
+            setPassword(text);
+            setError("");
+          }}
+          secureTextEntry
+        />
+
+        <AuthButton onPress={handleRegister} disabled={isLoading}>
+          <AuthButtonText>
+            {isLoading ? "Registering..." : "Register"}
+          </AuthButtonText>
+        </AuthButton>
+
+        <Link href="/login" asChild>
+          <AuthLink>
+            <AuthLinkText>Already a Trainer? Log In</AuthLinkText>
+          </AuthLink>
+        </Link>
+      </AuthContainer>
+    </GlobalPageStyled>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 20,
-    justifyContent: "center",
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: "bold",
-    marginBottom: 20,
-    textAlign: "center",
-  },
-  input: {
-    height: 50,
-    borderWidth: 1,
-    borderColor: "#ddd",
-    borderRadius: 8,
-    marginBottom: 15,
-    paddingHorizontal: 10,
-  },
-  link: {
-    marginTop: 20,
-    textAlign: "center",
-    color: "blue",
-  },
-});

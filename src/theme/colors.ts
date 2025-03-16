@@ -1,10 +1,12 @@
 export const colors = {
-    primary: '#2563EB',
-    background: '#FFFFFF',
-    card: '#F3F4F6',
-    text: '#1F2937',
-    white: '#FFFFFF',
-    gray: '#6B7280',
-    error: '#EF4444',
-    success: '#10B981',
-} as const; 
+  primary: "#ee6b2f",
+  secondary: "#3a5da8",
+  background: "#FFFFFF",
+  card: "#F8F8F8",
+  text: "#333333",
+  white: "#FFFFFF",
+  gray: "#6B7280",
+  error: "#D53B47",
+  success: "#4CAF50",
+  yellow: "#FFCB05",
+} as const;
