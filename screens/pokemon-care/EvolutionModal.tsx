@@ -49,6 +49,9 @@ export default function EvolutionModal({
 
   useEffect(() => {
     if (visible) {
+      console.log(
+        `[EVOLUTION MODAL] Modal opened for ${pokemon.name} (Level ${pokemon.level})`
+      );
       setPhase("initial");
       fetchEvolutionData();
     }
@@ -57,29 +60,46 @@ export default function EvolutionModal({
   // Start the evolution animation when entering the evolving phase
   useEffect(() => {
     if (phase === "evolving") {
+      console.log(`[EVOLUTION MODAL] Starting evolution animation`);
       animateEvolution();
     }
   }, [phase]);
 
   const fetchEvolutionData = async () => {
     try {
+      console.log(
+        `[EVOLUTION MODAL] Fetching evolution data for ${pokemon.name} (ID: ${pokemon.id})`
+      );
+
       // Get the evolution details based on the Pokémon's ID
       const evolutionInfo: EvolutionDetail | null =
         pokemon.evolutionDetails ||
         STARTER_EVOLUTION_LEVELS[pokemon.id] ||
         null;
 
+      console.log(
+        `[EVOLUTION MODAL] Evolution info: ${JSON.stringify(evolutionInfo)}`
+      );
+
       if (!evolutionInfo || !evolutionInfo.evolvesTo) {
-        console.error("No evolution data found for this Pokémon");
+        console.error(
+          `[EVOLUTION MODAL] No evolution data found for this Pokémon`
+        );
         onClose();
         return;
       }
 
       // Get next evolution ID
       const nextEvolutionId = evolutionInfo.evolvesTo;
+      console.log(`[EVOLUTION MODAL] Next evolution ID: ${nextEvolutionId}`);
 
       // Get the next evolution's details
       const nextEvolutionDetails = STARTER_EVOLUTION_LEVELS[nextEvolutionId];
+      console.log(
+        `[EVOLUTION MODAL] Next evolution details: ${JSON.stringify(
+          nextEvolutionDetails
+        )}`
+      );
 
       // For a full app, you would fetch actual data from the PokeAPI
       // For now, we'll construct the evolved Pokémon with the known evolution ID
@@ -97,14 +117,18 @@ export default function EvolutionModal({
         evolvesTo: nextEvolutionDetails?.evolvesTo || null,
       };
 
+      console.log(
+        `[EVOLUTION MODAL] Evolved Pokémon created: ${evolved.name} (Stage: ${evolved.evolutionStage})`
+      );
       setEvolvedPokemon(evolved);
 
       // Start evolution animation after a short delay
       setTimeout(() => {
+        console.log(`[EVOLUTION MODAL] Setting phase to evolving`);
         setPhase("evolving");
       }, 1000);
     } catch (error) {
-      console.error("Error fetching evolution data:", error);
+      console.error(`[EVOLUTION MODAL] Error fetching evolution data:`, error);
       onClose();
     }
   };
@@ -172,19 +196,24 @@ export default function EvolutionModal({
     if (!evolvedPokemon) return;
 
     try {
+      console.log(
+        `[EVOLUTION MODAL] Completing evolution to ${evolvedPokemon.name}`
+      );
       // Save the evolved Pokemon to storage
       await AsyncStorage.setItem(
         "@pokemon_starter",
         JSON.stringify(evolvedPokemon)
       );
 
+      console.log(`[EVOLUTION MODAL] Saved evolved Pokémon to storage`);
       // Pass the evolved pokemon back to the parent component
       onEvolutionComplete(evolvedPokemon);
 
       // Close the modal
+      console.log(`[EVOLUTION MODAL] Evolution complete, closing modal`);
       onClose();
     } catch (error) {
-      console.error("Error saving evolved Pokemon:", error);
+      console.error(`[EVOLUTION MODAL] Error saving evolved Pokemon:`, error);
     }
   };
 

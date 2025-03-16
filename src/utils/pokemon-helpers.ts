@@ -151,15 +151,28 @@ export function checkLevelUp(pokemon: PokemonData): PokemonData {
 
   // Level cap at 50 (or highest level in the game)
   if (updatedPokemon.level >= EXPERIENCE_PER_LEVEL.length) {
+    console.log(
+      `Level cap reached: ${updatedPokemon.level}/${EXPERIENCE_PER_LEVEL.length}`
+    );
     return updatedPokemon;
   }
 
   // Check if experience is enough for next level
   const expNeededForNextLevel = EXPERIENCE_PER_LEVEL[updatedPokemon.level];
 
+  console.log(
+    `Experience check: ${
+      updatedPokemon.experience
+    }/${expNeededForNextLevel} needed for level ${updatedPokemon.level + 1}`
+  );
+
   if (updatedPokemon.experience >= expNeededForNextLevel) {
     // Level up!
+    const oldLevel = updatedPokemon.level;
     updatedPokemon.level += 1;
+    console.log(
+      `LEVEL UP! ${pokemon.name} leveled up from ${oldLevel} to ${updatedPokemon.level}!`
+    );
 
     // Boost stats as a reward for leveling up
     updatedPokemon.hunger = Math.min(
@@ -182,6 +195,14 @@ export function checkLevelUp(pokemon: PokemonData): PokemonData {
       100,
       updatedPokemon.health + LEVEL_UP_STAT_BOOST
     );
+
+    // Check if the Pokémon can evolve after leveling up
+    const canEvolveAfterLevelUp = canEvolve(updatedPokemon);
+    console.log(
+      `Evolution check after level up: ${
+        canEvolveAfterLevelUp ? "CAN EVOLVE" : "cannot evolve yet"
+      }`
+    );
   }
 
   return updatedPokemon;
@@ -191,27 +212,50 @@ export function checkLevelUp(pokemon: PokemonData): PokemonData {
  * Check if the Pokémon is eligible for evolution
  */
 export function canEvolve(pokemon: PokemonData): boolean {
+  console.log(
+    `[EVOLUTION CHECK] Checking if ${pokemon.name} (ID: ${pokemon.id}, Level: ${pokemon.level}) can evolve`
+  );
+
   // If we have detailed evolution data, use that
   if (pokemon.evolutionDetails) {
-    return (
-      pokemon.evolutionDetails.evolvesTo !== null &&
-      pokemon.level >= pokemon.evolutionDetails.minLevel
+    console.log(
+      `[EVOLUTION CHECK] Using evolution details: ${JSON.stringify(
+        pokemon.evolutionDetails
+      )}`
     );
+    const result =
+      pokemon.evolutionDetails.evolvesTo !== null &&
+      pokemon.level >= pokemon.evolutionDetails.minLevel;
+    console.log(
+      `[EVOLUTION CHECK] Evolution possible: ${result}, needs level ${pokemon.evolutionDetails.minLevel}, current: ${pokemon.level}`
+    );
+    return result;
   }
 
   // Fallback to the old system for backward compatibility
-  if (!pokemon.evolvesTo) return false;
+  if (!pokemon.evolvesTo) {
+    console.log(`[EVOLUTION CHECK] No evolution target defined`);
+    return false;
+  }
 
   // Set evolution stage to 0 (base form) if not defined
   const currentStage = pokemon.evolutionStage || 0;
+  console.log(`[EVOLUTION CHECK] Current evolution stage: ${currentStage}`);
 
   // Use the predefined evolution levels based on stage
   if (currentStage === 0 && pokemon.level >= EVOLUTION_LEVELS.FIRST) {
+    console.log(
+      `[EVOLUTION CHECK] Base form can evolve at level ${EVOLUTION_LEVELS.FIRST}`
+    );
     return true; // Base form can evolve at level 10
   } else if (currentStage === 1 && pokemon.level >= EVOLUTION_LEVELS.SECOND) {
+    console.log(
+      `[EVOLUTION CHECK] First evolution can evolve at level ${EVOLUTION_LEVELS.SECOND}`
+    );
     return true; // First evolution can evolve at level 50
   }
 
+  console.log(`[EVOLUTION CHECK] Cannot evolve yet`);
   return false;
 }
 

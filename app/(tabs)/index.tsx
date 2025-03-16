@@ -17,6 +17,7 @@ import {
   performCareAction,
   canEvolve,
   getPokemonStatus,
+  STARTER_EVOLUTION_LEVELS,
 } from "@/src/utils/pokemon-helpers";
 import EvolutionModal from "@/screens/pokemon-care/EvolutionModal";
 
@@ -106,13 +107,31 @@ export default function PokemonCareScreen() {
   const handleAction = (action: "feed" | "play" | "clean" | "sleep") => {
     if (!pokemon) return;
 
+    console.log(
+      `[ACTION] Performing ${action} on ${pokemon.name} (Level ${pokemon.level})`
+    );
+
     // Update Pokémon stats based on action
     const updatedPokemon = performCareAction(pokemon, action);
     setPokemon(updatedPokemon);
     savePokemon(updatedPokemon);
 
+    console.log(
+      `[ACTION] After ${action}, new XP: ${updatedPokemon.experience}, Level: ${updatedPokemon.level}`
+    );
+
     // Check if Pokémon can evolve
-    if (canEvolve(updatedPokemon)) {
+    const canEvolveNow = canEvolve(updatedPokemon);
+    console.log(
+      `[ACTION] Can evolve check result: ${
+        canEvolveNow ? "YES - SHOULD EVOLVE" : "No - not ready yet"
+      }`
+    );
+
+    if (canEvolveNow) {
+      console.log(
+        `[ACTION] Showing evolution modal for ${updatedPokemon.name}`
+      );
       setShowEvolutionModal(true);
     }
   };
@@ -295,6 +314,37 @@ export default function PokemonCareScreen() {
         </TouchableOpacity>
       </View>
 
+      {/* Debug section */}
+      <TouchableOpacity
+        style={styles.debugButton}
+        onPress={() => {
+          console.log("==== DEBUG INFO ====");
+          console.log(`Pokémon: ${pokemon.name} (ID: ${pokemon.id})`);
+          console.log(`Level: ${pokemon.level}, XP: ${pokemon.experience}`);
+          console.log(`Evolution Stage: ${pokemon.evolutionStage || 0}`);
+          console.log(`Evolution Details:`, pokemon.evolutionDetails);
+          console.log(`Legacy evolvesTo: ${pokemon.evolvesTo}`);
+          console.log(`Can evolve: ${canEvolve(pokemon)}`);
+
+          // Check starter evolution data
+          const starter = STARTER_EVOLUTION_LEVELS[pokemon.id];
+          if (starter) {
+            console.log(`Standard evolution data: ${JSON.stringify(starter)}`);
+            console.log(`Should evolve at level: ${starter.minLevel}`);
+          } else {
+            console.log("No standard evolution data found for this Pokémon ID");
+          }
+
+          // Force evolution modal for testing
+          if (pokemon.level >= 10) {
+            console.log("DEBUG: Forcing evolution modal to open");
+            setShowEvolutionModal(true);
+          }
+        }}
+      >
+        <Text style={styles.debugButtonText}>Debug Evolution</Text>
+      </TouchableOpacity>
+
       {/* Evolution Modal */}
       {pokemon && (
         <EvolutionModal
@@ -412,5 +462,16 @@ const styles = StyleSheet.create({
   },
   actionText: {
     marginTop: 5,
+  },
+  debugButton: {
+    alignItems: "center",
+    padding: 10,
+    backgroundColor: "#9C27B0",
+    borderRadius: 15,
+    marginTop: 10,
+  },
+  debugButtonText: {
+    color: "#fff",
+    fontWeight: "bold",
   },
 });

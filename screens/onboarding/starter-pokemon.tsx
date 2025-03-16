@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -78,12 +78,48 @@ const TYPE_COLORS = {
   fairy: "#D685AD",
 };
 
+// Debug function to log evolution details
+const logEvolutionDetails = () => {
+  console.log("[STARTER SELECTION] Evolution details for starter Pokémon:");
+
+  STARTER_POKEMON.forEach((pokemon) => {
+    const evolutionDetails = STARTER_EVOLUTION_LEVELS[pokemon.id];
+
+    if (evolutionDetails) {
+      console.log(`${pokemon.name} (ID: ${pokemon.id}): 
+        • Evolves to: ID ${evolutionDetails.evolvesTo} at level ${
+        evolutionDetails.minLevel
+      }
+        • Next evolution details: ${JSON.stringify(
+          STARTER_EVOLUTION_LEVELS[evolutionDetails.evolvesTo] || "None"
+        )}`);
+    } else {
+      console.log(
+        `${pokemon.name} (ID: ${pokemon.id}): No evolution data found!`
+      );
+    }
+  });
+};
+
 export default function StarterPokemonSelection() {
   const [selectedPokemon, setSelectedPokemon] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // Log evolution details when component mounts
+  useEffect(() => {
+    logEvolutionDetails();
+  }, []);
+
   const handleSelectPokemon = (id: number) => {
     setSelectedPokemon(id);
+    console.log(`[STARTER SELECTION] Selected Pokémon #${id}`);
+    const pokemon = STARTER_POKEMON.find((p) => p.id === id);
+    if (pokemon) {
+      console.log(
+        `[STARTER SELECTION] ${pokemon.name} selected, evolution details:`,
+        STARTER_EVOLUTION_LEVELS[id]
+      );
+    }
   };
 
   const handleConfirmSelection = async () => {
