@@ -19,7 +19,38 @@ import {
   getPokemonStatus,
   STARTER_EVOLUTION_LEVELS,
 } from "@/src/utils/pokemon-helpers";
+import { EXPERIENCE_PER_LEVEL } from "@/src/constants/pokemon-constants";
 import EvolutionModal from "@/screens/pokemon-care/EvolutionModal";
+
+// Calculate the width percentage for the experience progress bar
+const getExpBarWidth = (pokemon: PokemonData): number => {
+  // If pokemon level is at max, return 100%
+  if (pokemon.level >= EXPERIENCE_PER_LEVEL.length - 1) {
+    return 100;
+  }
+
+  // Get XP required for the next level
+  const currentLevelXp = EXPERIENCE_PER_LEVEL[pokemon.level - 1] || 0;
+  const nextLevelXp = EXPERIENCE_PER_LEVEL[pokemon.level];
+  const xpForCurrentLevel = nextLevelXp - currentLevelXp;
+
+  // Calculate how much XP we've earned toward the next level
+  const xpProgress = pokemon.experience - currentLevelXp;
+
+  // Calculate the percentage (0-100)
+  const percentage = Math.min(
+    100,
+    Math.max(0, (xpProgress / xpForCurrentLevel) * 100)
+  );
+
+  console.log(
+    `[XP BAR] Level ${
+      pokemon.level
+    }: ${xpProgress}/${xpForCurrentLevel} (${percentage.toFixed(1)}%)`
+  );
+
+  return percentage;
+};
 
 export default function PokemonCareScreen() {
   const [pokemon, setPokemon] = useState<PokemonData | null>(null);
@@ -271,13 +302,19 @@ export default function PokemonCareScreen() {
                 style={[
                   styles.statBar,
                   {
-                    width: `${(pokemon.experience / 600) * 100}%`,
+                    width: `${getExpBarWidth(pokemon)}%`,
                     backgroundColor: "#9C27B0",
                   },
                 ]}
               />
             </View>
-            <Text style={styles.statValue}>{pokemon.experience} XP</Text>
+            <Text style={styles.statValue}>
+              {pokemon.level >= EXPERIENCE_PER_LEVEL.length - 1
+                ? `MAX LEVEL`
+                : `${pokemon.experience}/${
+                    EXPERIENCE_PER_LEVEL[pokemon.level]
+                  } XP`}
+            </Text>
           </View>
         </View>
       </View>
