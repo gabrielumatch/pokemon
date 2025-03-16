@@ -61,18 +61,24 @@ export default function EvolutionModal({
     if (!pokemon.evolvesTo) return;
 
     try {
-      // Fetch evolution data from API or local data
-      // In a full app, you'd hit the PokéAPI to get evolution details
-      // For this example, we'll simulate with a delay
+      // Determine the current evolution stage (default to 0 if not set)
+      const currentStage = pokemon.evolutionStage || 0;
 
-      // Create the evolved Pokemon (in a real app, get this from the API)
+      // Determine if this is the first or second evolution
+      const newStage = currentStage + 1;
+
+      // For final evolution (stage 2), we might not have another evolution target
+      const nextEvolution = newStage >= 2 ? null : pokemon.evolvesTo;
+
+      // Create the evolved Pokemon with updated evolution stage
       const evolved: PokemonData = {
         ...pokemon,
         id: pokemon.evolvesTo,
         name: `Evolved ${pokemon.name}`, // In a real app, get actual evolved name
         level: pokemon.level,
         sprite: pokemon.sprite.replace(`${pokemon.id}`, `${pokemon.evolvesTo}`), // Assumes sprite URLs follow a pattern
-        evolvesTo: null, // Reset evolution chain for now
+        evolvesTo: nextEvolution, // Set next evolution target or null if final form
+        evolutionStage: newStage, // Update the evolution stage
       };
 
       setEvolvedPokemon(evolved);

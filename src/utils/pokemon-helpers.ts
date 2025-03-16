@@ -5,6 +5,7 @@ import {
   EXPERIENCE_PER_LEVEL,
   LEVEL_UP_STAT_BOOST,
   EVOLUTION_LEVEL,
+  EVOLUTION_LEVELS,
   CRITICAL_STAT_THRESHOLD,
 } from "../constants/pokemon-constants";
 
@@ -22,6 +23,7 @@ export interface PokemonData {
   health: number;
   lastCaredFor: string;
   evolvesTo?: number | null;
+  evolutionStage?: number; // 0 = base, 1 = first evolution, 2 = final evolution
 }
 
 /**
@@ -130,7 +132,7 @@ export function checkLevelUp(pokemon: PokemonData): PokemonData {
   // Clone the pokemon to avoid direct mutation
   const updatedPokemon = { ...pokemon };
 
-  // Level cap at 10 (or whatever the highest level in your game is)
+  // Level cap at 50 (or highest level in the game)
   if (updatedPokemon.level >= EXPERIENCE_PER_LEVEL.length) {
     return updatedPokemon;
   }
@@ -172,7 +174,20 @@ export function checkLevelUp(pokemon: PokemonData): PokemonData {
  * Check if the Pokémon is eligible for evolution
  */
 export function canEvolve(pokemon: PokemonData): boolean {
-  return pokemon.level >= EVOLUTION_LEVEL && Boolean(pokemon.evolvesTo);
+  // If the Pokemon has no evolution defined, it can't evolve
+  if (!pokemon.evolvesTo) return false;
+
+  // Set evolution stage to 0 (base form) if not defined
+  const currentStage = pokemon.evolutionStage || 0;
+
+  // Check if Pokémon meets level requirements based on current evolution stage
+  if (currentStage === 0 && pokemon.level >= EVOLUTION_LEVELS.FIRST) {
+    return true; // Base form can evolve at level 10
+  } else if (currentStage === 1 && pokemon.level >= EVOLUTION_LEVELS.SECOND) {
+    return true; // First evolution can evolve at level 50
+  }
+
+  return false;
 }
 
 /**
