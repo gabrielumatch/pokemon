@@ -381,7 +381,7 @@ export default function PokemonCareScreen() {
       </View>
 
       {/* Debug section */}
-      <TouchableOpacity
+      {/* <TouchableOpacity
         style={styles.debugButton}
         onPress={() => {
           console.log("==== DEBUG INFO ====");
@@ -409,7 +409,7 @@ export default function PokemonCareScreen() {
         }}
       >
         <Text style={styles.debugButtonText}>Debug Evolution</Text>
-      </TouchableOpacity>
+      </TouchableOpacity> */}
 
       {/* Evolution Modal */}
       {pokemon && (

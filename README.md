@@ -1,50 +1,141 @@
-# Welcome to your Expo app 👋
+# Pokémon Care
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A Tamagotchi-style mobile app where you can adopt and care for your own Pokémon. Feed, play with, clean, and rest your Pokémon to keep them happy and healthy. As you care for your Pokémon, they gain experience, level up, and can even evolve!
 
-## Get started
+![Pokémon Care App Banner](https://placeholder-for-pokemon-banner-image.png)
 
-1. Install dependencies
+## 🌟 Features
 
-   ```bash
-   npm install
-   ```
+- **Complete Care System**: Manage your Pokémon's hunger, happiness, cleanliness, energy, and overall health
+- **Real-time Stat Decay**: Stats decrease over time, requiring regular attention
+- **Experience & Leveling**: Earn XP through care activities, increasing your Pokémon's level
+- **Evolution**: Once your Pokémon reaches the right level, experience the magic of evolution
+- **Personalized Trainer Profile**: Create your own trainer with name and gender selection
+- **Starter Pokémon Selection**: Choose from classic starter Pokémon to begin your journey
+- **Authentication System**: Secure login and registration system
 
-2. Start the app
+## 📱 Screenshots
 
-   ```bash
-    npx expo start
-   ```
+<div style="display: flex; justify-content: space-between; flex-wrap: wrap;">
+  <img src="https://placeholder-for-welcome-screen.png" alt="Welcome Screen" width="30%" />
+  <img src="https://placeholder-for-pokemon-care-screen.png" alt="Pokémon Care Screen" width="30%" />
+  <img src="https://placeholder-for-evolution-screen.png" alt="Evolution Screen" width="30%" />
+</div>
 
-In the output, you'll find options to open the app in a
+## 🏗️ Architecture
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+The app is built with a modern, maintainable architecture:
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+### Navigation
 
-## Get a fresh project
+- **Expo Router**: File-based routing system with type safety
+- **Tab Navigation**: Clean bottom tabs for switching between main app sections
+- **Stack Navigation**: Smooth transitions for auth and onboarding flows
 
-When you're ready, run:
+### Data Flow
 
-```bash
-npm run reset-project
+```
+┌─────────────┐     ┌─────────────┐     ┌─────────────┐
+│   Context   │◄────┤ Components  │────►│  AsyncStorage│
+│  (Auth/Game)│     │ (UI Screens)│     │(Local Data) │
+└──────┬──────┘     └─────────────┘     └─────────────┘
+       │                   ▲                   ▲
+       ▼                   │                   │
+┌─────────────┐     ┌─────────────┐     ┌─────────────┐
+│   Helpers   │────►│   Hooks     │────►│ PokeAPI     │
+│ (Utilities) │     │(Custom Logic│     │(External    │
+└─────────────┘     │  Handlers)  │     │ Data Source)│
+                    └─────────────┘     └─────────────┘
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+### Key Components
 
-## Learn more
+- **AuthContext**: Manages user authentication state
+- **PokemonCareScreen**: Main game screen for interacting with Pokémon
+- **EvolutionModal**: Handles Pokémon evolution animations and logic
+- **Notification System**: Alerts for Pokémon needs and events
 
-To learn more about developing your project with Expo, look at the following resources:
+## 🛠️ Technologies
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+- **React Native**: Cross-platform mobile framework
+- **Expo**: Development platform and tools
+- **TypeScript**: Type-safe code
+- **Expo Router**: File-based navigation
+- **Styled Components**: Component-level styling
+- **AsyncStorage**: Local data persistence
+- **PokeAPI**: External Pokémon data source
 
-## Join the community
+## ⚙️ Game Mechanics
 
-Join our community of developers creating universal apps.
+### Stat System
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- **Hunger**: Decreases over time, restored by feeding
+- **Happiness**: Decreases over time, increased by playing
+- **Cleanliness**: Decreases over time, restored by cleaning
+- **Energy**: Decreases over time, restored by sleeping
+- **Health**: Overall wellbeing based on other stats
+
+### Evolution System
+
+- Pokémon can evolve once they reach level 10
+- Evolution changes appearance and improves base stats
+- Evolution chains follow canonical Pokémon progressions
+
+## 🚀 Installation
+
+1. Clone the repository
+
+```bash
+git clone https://github.com/yourusername/pokemon-care.git
+cd pokemon-care
+```
+
+2. Install dependencies
+
+```bash
+npm install
+```
+
+3. Start the development server
+
+```bash
+npx expo start
+```
+
+4. Run on your device or emulator
+
+- Scan the QR code with Expo Go app (Android) or Camera app (iOS)
+- Or press 'a' for Android emulator or 'i' for iOS simulator
+
+## 🎮 How to Play
+
+1. Create an account or log in
+2. Complete the onboarding process and select your starter Pokémon
+3. Take care of your Pokémon by:
+   - Feeding when hungry
+   - Playing when sad
+   - Cleaning when dirty
+   - Resting when tired
+4. Watch your Pokémon grow, level up and evolve!
+
+## 📝 Future Features
+
+- Multiple Pokémon collection
+- Mini-games for more interactive play
+- Pokémon trading system
+- Seasonal events with special rewards
+- Expanded evolution chains and more Pokémon
+
+## 📜 License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+## 🙏 Acknowledgements
+
+- [PokeAPI](https://pokeapi.co/) for the comprehensive Pokémon data
+- [Expo](https://expo.dev/) for the excellent development tools
+- The Pokémon franchise for the inspiration
+
+---
+
+_Note: This is a fan project and is not affiliated with Nintendo or The Pokémon Company._
