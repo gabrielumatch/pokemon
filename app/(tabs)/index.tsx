@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   View,
   Text,
@@ -7,40 +7,69 @@ import {
   TouchableOpacity,
   SafeAreaView,
   ActivityIndicator,
+  Alert,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
-
-interface PokemonData {
-  id: number;
-  name: string;
-  sprite: string;
-  types: string[];
-  level: number;
-  experience: number;
-  hunger: number;
-  happiness: number;
-  cleanliness: number;
-  energy: number;
-  health: number;
-  lastCaredFor: string;
-}
+import {
+  PokemonData,
+  calculateStatDecay,
+  performCareAction,
+  canEvolve,
+  getPokemonStatus,
+} from "@/src/utils/pokemon-helpers";
+import EvolutionModal from "@/screens/pokemon-care/EvolutionModal";
 
 export default function PokemonCareScreen() {
   const [pokemon, setPokemon] = useState<PokemonData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showEvolutionModal, setShowEvolutionModal] = useState(false);
+  // Add ref to track if an update is already in progress
+  const isUpdatingRef = useRef(false);
 
+  // Load Pokémon data when the component mounts
   useEffect(() => {
     loadPokemon();
   }, []);
 
+  // Set up interval to update stats every minute
+  useEffect(() => {
+    if (!pokemon) return;
+
+    // Update stats periodically with interval, not immediately
+    const intervalId = setInterval(() => {
+      if (!isUpdatingRef.current) {
+        updatePokemonStats();
+      }
+    }, 60000); // Every minute
+
+    return () => clearInterval(intervalId);
+  }, []); // Remove pokemon from dependencies - we'll use ref instead
+
+  // Update Pokémon stats based on time elapsed
+  const updatePokemonStats = useCallback(() => {
+    if (!pokemon || isUpdatingRef.current) return;
+
+    isUpdatingRef.current = true;
+    const updatedPokemon = calculateStatDecay(pokemon);
+    setPokemon(updatedPokemon);
+    savePokemon(updatedPokemon).finally(() => {
+      isUpdatingRef.current = false;
+    });
+  }, [pokemon]);
+
+  // Load Pokémon data from AsyncStorage
   const loadPokemon = async () => {
     try {
       const pokemonData = await AsyncStorage.getItem("@pokemon_starter");
 
       if (pokemonData) {
         const parsedPokemon = JSON.parse(pokemonData) as PokemonData;
-        setPokemon(parsedPokemon);
+
+        // Apply stat decay based on time since last cared for
+        const updatedPokemon = calculateStatDecay(parsedPokemon);
+        setPokemon(updatedPokemon);
+        savePokemon(updatedPokemon);
       } else {
         console.error("No Pokemon data found in storage");
       }
@@ -51,40 +80,43 @@ export default function PokemonCareScreen() {
     }
   };
 
+  // Save Pokémon data to AsyncStorage
+  const savePokemon = async (pokemonData: PokemonData) => {
+    try {
+      await AsyncStorage.setItem(
+        "@pokemon_starter",
+        JSON.stringify(pokemonData)
+      );
+    } catch (error) {
+      console.error("Error saving Pokemon:", error);
+    }
+  };
+
+  // Handle care actions (feed, play, clean, sleep)
   const handleAction = (action: "feed" | "play" | "clean" | "sleep") => {
     if (!pokemon) return;
 
-    const updatedStats: PokemonData = { ...pokemon };
+    // Update Pokémon stats based on action
+    const updatedPokemon = performCareAction(pokemon, action);
+    setPokemon(updatedPokemon);
+    savePokemon(updatedPokemon);
 
-    switch (action) {
-      case "feed":
-        updatedStats.hunger = Math.min(100, updatedStats.hunger + 25);
-        break;
-      case "play":
-        updatedStats.happiness = Math.min(100, updatedStats.happiness + 25);
-        break;
-      case "clean":
-        updatedStats.cleanliness = Math.min(100, updatedStats.cleanliness + 25);
-        break;
-      case "sleep":
-        updatedStats.energy = Math.min(100, updatedStats.energy + 25);
-        break;
+    // Check if Pokémon can evolve
+    if (canEvolve(updatedPokemon)) {
+      setShowEvolutionModal(true);
     }
-
-    updatedStats.lastCaredFor = new Date().toISOString();
-
-    // Calculate health (average of all stats)
-    updatedStats.health =
-      (updatedStats.hunger +
-        updatedStats.happiness +
-        updatedStats.cleanliness +
-        updatedStats.energy) /
-      4;
-
-    AsyncStorage.setItem("@pokemon_starter", JSON.stringify(updatedStats));
-    setPokemon(updatedStats);
   };
 
+  // Handle evolution completion
+  const handleEvolutionComplete = (evolvedPokemon: PokemonData) => {
+    setPokemon(evolvedPokemon);
+    Alert.alert(
+      "Evolution Complete!",
+      `Congratulations! Your Pokémon has evolved into ${evolvedPokemon.name}!`
+    );
+  };
+
+  // Render loading indicator
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
@@ -93,131 +125,175 @@ export default function PokemonCareScreen() {
     );
   }
 
+  // Render error message if no Pokémon found
   if (!pokemon) {
     return (
       <View style={styles.errorContainer}>
-        <Text style={styles.errorText}>No Pokémon found!</Text>
-        <Text>Please complete the onboarding process first.</Text>
+        <Text style={styles.errorText}>
+          No Pokémon found. Please restart the app and choose a starter Pokémon.
+        </Text>
       </View>
     );
   }
 
+  // Get status message based on Pokémon stats
+  const statusMessage = getPokemonStatus(pokemon);
+
+  // Main render
   return (
     <SafeAreaView style={styles.container}>
+      {/* Status and level */}
       <View style={styles.header}>
+        <View style={styles.levelContainer}>
+          <Text style={styles.levelText}>LVL {pokemon.level}</Text>
+        </View>
+        <View style={styles.statusContainer}>
+          <Text style={styles.statusText}>{statusMessage}</Text>
+        </View>
+      </View>
+
+      {/* Pokémon display */}
+      <View style={styles.pokemonContainer}>
+        <Image source={{ uri: pokemon.sprite }} style={styles.pokemonSprite} />
         <Text style={styles.pokemonName}>{pokemon.name}</Text>
-        <Text style={styles.pokemonLevel}>Lv. {pokemon.level}</Text>
       </View>
 
-      <View style={styles.imageContainer}>
-        <Image source={{ uri: pokemon.sprite }} style={styles.pokemonImage} />
-      </View>
-
+      {/* Stats */}
       <View style={styles.statsContainer}>
         <View style={styles.statRow}>
-          <Text style={styles.statLabel}>Hunger</Text>
-          <View style={styles.statBar}>
-            <View
-              style={[
-                styles.statFill,
-                { width: `${pokemon.hunger}%`, backgroundColor: "#F5A623" },
-              ]}
-            />
+          <View style={styles.statItem}>
+            <Text style={styles.statLabel}>Hunger</Text>
+            <View style={styles.statBarContainer}>
+              <View
+                style={[
+                  styles.statBar,
+                  { width: `${pokemon.hunger}%`, backgroundColor: "#FF5722" },
+                ]}
+              />
+            </View>
+            <Text style={styles.statValue}>{Math.round(pokemon.hunger)}%</Text>
           </View>
-          <Text style={styles.statValue}>{Math.round(pokemon.hunger)}%</Text>
+          <View style={styles.statItem}>
+            <Text style={styles.statLabel}>Happiness</Text>
+            <View style={styles.statBarContainer}>
+              <View
+                style={[
+                  styles.statBar,
+                  {
+                    width: `${pokemon.happiness}%`,
+                    backgroundColor: "#FFEB3B",
+                  },
+                ]}
+              />
+            </View>
+            <Text style={styles.statValue}>
+              {Math.round(pokemon.happiness)}%
+            </Text>
+          </View>
         </View>
-
         <View style={styles.statRow}>
-          <Text style={styles.statLabel}>Happiness</Text>
-          <View style={styles.statBar}>
-            <View
-              style={[
-                styles.statFill,
-                { width: `${pokemon.happiness}%`, backgroundColor: "#F8E71C" },
-              ]}
-            />
+          <View style={styles.statItem}>
+            <Text style={styles.statLabel}>Cleanliness</Text>
+            <View style={styles.statBarContainer}>
+              <View
+                style={[
+                  styles.statBar,
+                  {
+                    width: `${pokemon.cleanliness}%`,
+                    backgroundColor: "#2196F3",
+                  },
+                ]}
+              />
+            </View>
+            <Text style={styles.statValue}>
+              {Math.round(pokemon.cleanliness)}%
+            </Text>
           </View>
-          <Text style={styles.statValue}>{Math.round(pokemon.happiness)}%</Text>
+          <View style={styles.statItem}>
+            <Text style={styles.statLabel}>Energy</Text>
+            <View style={styles.statBarContainer}>
+              <View
+                style={[
+                  styles.statBar,
+                  { width: `${pokemon.energy}%`, backgroundColor: "#4CAF50" },
+                ]}
+              />
+            </View>
+            <Text style={styles.statValue}>{Math.round(pokemon.energy)}%</Text>
+          </View>
         </View>
-
         <View style={styles.statRow}>
-          <Text style={styles.statLabel}>Cleanliness</Text>
-          <View style={styles.statBar}>
-            <View
-              style={[
-                styles.statFill,
-                {
-                  width: `${pokemon.cleanliness}%`,
-                  backgroundColor: "#7ED321",
-                },
-              ]}
-            />
+          <View style={styles.statItem}>
+            <Text style={styles.statLabel}>Health</Text>
+            <View style={styles.statBarContainer}>
+              <View
+                style={[
+                  styles.statBar,
+                  { width: `${pokemon.health}%`, backgroundColor: "#F44336" },
+                ]}
+              />
+            </View>
+            <Text style={styles.statValue}>{Math.round(pokemon.health)}%</Text>
           </View>
-          <Text style={styles.statValue}>
-            {Math.round(pokemon.cleanliness)}%
-          </Text>
-        </View>
-
-        <View style={styles.statRow}>
-          <Text style={styles.statLabel}>Energy</Text>
-          <View style={styles.statBar}>
-            <View
-              style={[
-                styles.statFill,
-                { width: `${pokemon.energy}%`, backgroundColor: "#4A90E2" },
-              ]}
-            />
+          <View style={styles.statItem}>
+            <Text style={styles.statLabel}>Experience</Text>
+            <View style={styles.statBarContainer}>
+              <View
+                style={[
+                  styles.statBar,
+                  {
+                    width: `${(pokemon.experience / 600) * 100}%`,
+                    backgroundColor: "#9C27B0",
+                  },
+                ]}
+              />
+            </View>
+            <Text style={styles.statValue}>{pokemon.experience} XP</Text>
           </View>
-          <Text style={styles.statValue}>{Math.round(pokemon.energy)}%</Text>
-        </View>
-
-        <View style={styles.statRow}>
-          <Text style={styles.statLabel}>Health</Text>
-          <View style={styles.statBar}>
-            <View
-              style={[
-                styles.statFill,
-                { width: `${pokemon.health}%`, backgroundColor: "#D0021B" },
-              ]}
-            />
-          </View>
-          <Text style={styles.statValue}>{Math.round(pokemon.health)}%</Text>
         </View>
       </View>
 
+      {/* Actions */}
       <View style={styles.actionsContainer}>
         <TouchableOpacity
           style={styles.actionButton}
           onPress={() => handleAction("feed")}
         >
-          <Ionicons name="fast-food" size={24} color="#ee6b2f" />
+          <Ionicons name="fast-food" size={32} color="#FF5722" />
           <Text style={styles.actionText}>Feed</Text>
         </TouchableOpacity>
-
         <TouchableOpacity
           style={styles.actionButton}
           onPress={() => handleAction("play")}
         >
-          <Ionicons name="game-controller" size={24} color="#ee6b2f" />
+          <Ionicons name="game-controller" size={32} color="#FFEB3B" />
           <Text style={styles.actionText}>Play</Text>
         </TouchableOpacity>
-
         <TouchableOpacity
           style={styles.actionButton}
           onPress={() => handleAction("clean")}
         >
-          <Ionicons name="water" size={24} color="#ee6b2f" />
+          <Ionicons name="water" size={32} color="#2196F3" />
           <Text style={styles.actionText}>Clean</Text>
         </TouchableOpacity>
-
         <TouchableOpacity
           style={styles.actionButton}
           onPress={() => handleAction("sleep")}
         >
-          <Ionicons name="bed" size={24} color="#ee6b2f" />
+          <Ionicons name="bed" size={32} color="#4CAF50" />
           <Text style={styles.actionText}>Sleep</Text>
         </TouchableOpacity>
       </View>
+
+      {/* Evolution Modal */}
+      {pokemon && (
+        <EvolutionModal
+          visible={showEvolutionModal}
+          pokemon={pokemon}
+          onClose={() => setShowEvolutionModal(false)}
+          onEvolutionComplete={handleEvolutionComplete}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -226,7 +302,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#f5f5f5",
-    padding: 20,
   },
   loadingContainer: {
     flex: 1,
@@ -240,78 +315,92 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   errorText: {
-    fontSize: 18,
-    fontWeight: "bold",
-    marginBottom: 10,
+    fontSize: 16,
+    textAlign: "center",
+    color: "#F44336",
   },
   header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingTop: 20,
+  },
+  levelContainer: {
+    backgroundColor: "#ee6b2f",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 15,
+  },
+  levelText: {
+    color: "#fff",
+    fontWeight: "bold",
+  },
+  statusContainer: {
+    backgroundColor: "#3a5da8",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 15,
+  },
+  statusText: {
+    color: "#fff",
+    fontWeight: "bold",
+  },
+  pokemonContainer: {
     alignItems: "center",
-    marginBottom: 20,
+    marginVertical: 20,
+  },
+  pokemonSprite: {
+    width: 200,
+    height: 200,
+    resizeMode: "contain",
   },
   pokemonName: {
     fontSize: 24,
     fontWeight: "bold",
     textTransform: "capitalize",
   },
-  pokemonLevel: {
-    fontSize: 18,
-    color: "#666",
-  },
-  imageContainer: {
-    alignItems: "center",
-    marginBottom: 20,
-  },
-  pokemonImage: {
-    width: 200,
-    height: 200,
-    resizeMode: "contain",
-  },
   statsContainer: {
-    marginBottom: 20,
+    paddingHorizontal: 20,
   },
   statRow: {
     flexDirection: "row",
-    alignItems: "center",
+    justifyContent: "space-between",
     marginBottom: 10,
   },
-  statLabel: {
-    width: 100,
-    fontSize: 16,
-  },
-  statBar: {
+  statItem: {
     flex: 1,
-    height: 15,
+    marginHorizontal: 5,
+  },
+  statLabel: {
+    fontSize: 14,
+    marginBottom: 5,
+  },
+  statBarContainer: {
+    height: 10,
     backgroundColor: "#e0e0e0",
-    borderRadius: 7.5,
+    borderRadius: 5,
     overflow: "hidden",
   },
-  statFill: {
+  statBar: {
     height: "100%",
+    borderRadius: 5,
   },
   statValue: {
-    width: 50,
+    fontSize: 12,
+    marginTop: 2,
     textAlign: "right",
-    marginLeft: 10,
   },
   actionsContainer: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    backgroundColor: "#fff",
-    borderRadius: 15,
-    padding: 15,
-    elevation: 3,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3.84,
+    justifyContent: "space-evenly",
+    paddingVertical: 20,
+    marginTop: 10,
   },
   actionButton: {
     alignItems: "center",
-    justifyContent: "center",
-    width: "22%",
+    padding: 10,
   },
   actionText: {
     marginTop: 5,
-    fontSize: 12,
   },
 });

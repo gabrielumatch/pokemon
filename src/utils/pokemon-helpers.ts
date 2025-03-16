@@ -1,0 +1,197 @@
+import {
+  DECAY_RATES,
+  EXPERIENCE_POINTS,
+  HEALTH_IMPACT,
+  EXPERIENCE_PER_LEVEL,
+  LEVEL_UP_STAT_BOOST,
+  EVOLUTION_LEVEL,
+  CRITICAL_STAT_THRESHOLD,
+} from "../constants/pokemon-constants";
+
+export interface PokemonData {
+  id: number;
+  name: string;
+  sprite: string;
+  types: string[];
+  level: number;
+  experience: number;
+  hunger: number;
+  happiness: number;
+  cleanliness: number;
+  energy: number;
+  health: number;
+  lastCaredFor: string;
+  evolvesTo?: number | null;
+}
+
+/**
+ * Calculate how much stats have decayed since the last time the Pokémon was cared for
+ */
+export function calculateStatDecay(pokemon: PokemonData): PokemonData {
+  const now = new Date();
+  const lastCaredFor = new Date(pokemon.lastCaredFor);
+
+  // Calculate hours since last cared for
+  const hoursSinceLastCare = Math.max(
+    0,
+    (now.getTime() - lastCaredFor.getTime()) / (1000 * 60 * 60)
+  );
+
+  // Calculate stat decay based on time
+  const hungerDecay = DECAY_RATES.HUNGER * hoursSinceLastCare;
+  const happinessDecay = DECAY_RATES.HAPPINESS * hoursSinceLastCare;
+  const cleanlinessDecay = DECAY_RATES.CLEANLINESS * hoursSinceLastCare;
+  const energyDecay = DECAY_RATES.ENERGY * hoursSinceLastCare;
+
+  // Calculate additional health decay if other stats are critically low
+  let healthDecay = DECAY_RATES.HEALTH * hoursSinceLastCare;
+
+  if (pokemon.hunger - hungerDecay < CRITICAL_STAT_THRESHOLD) {
+    healthDecay += HEALTH_IMPACT.LOW_HUNGER * hoursSinceLastCare;
+  }
+
+  if (pokemon.happiness - happinessDecay < CRITICAL_STAT_THRESHOLD) {
+    healthDecay += HEALTH_IMPACT.LOW_HAPPINESS * hoursSinceLastCare;
+  }
+
+  if (pokemon.energy - energyDecay < CRITICAL_STAT_THRESHOLD) {
+    healthDecay += HEALTH_IMPACT.LOW_ENERGY * hoursSinceLastCare;
+  }
+
+  if (pokemon.cleanliness - cleanlinessDecay < CRITICAL_STAT_THRESHOLD) {
+    healthDecay += HEALTH_IMPACT.LOW_CLEANLINESS * hoursSinceLastCare;
+  }
+
+  // Update Pokémon stats with decay (ensure they don't go below 0)
+  const updatedPokemon = {
+    ...pokemon,
+    hunger: Math.max(0, pokemon.hunger - hungerDecay),
+    happiness: Math.max(0, pokemon.happiness - happinessDecay),
+    cleanliness: Math.max(0, pokemon.cleanliness - cleanlinessDecay),
+    energy: Math.max(0, pokemon.energy - energyDecay),
+    health: Math.max(0, pokemon.health - healthDecay),
+    lastCaredFor: now.toISOString(),
+  };
+
+  return updatedPokemon;
+}
+
+/**
+ * Perform a care action and update Pokémon stats and experience
+ */
+export function performCareAction(
+  pokemon: PokemonData,
+  action: "feed" | "play" | "clean" | "sleep"
+): PokemonData {
+  // Clone the pokemon object to avoid direct mutation
+  let updatedPokemon = { ...pokemon };
+
+  // Apply stat improvements based on action
+  switch (action) {
+    case "feed":
+      updatedPokemon.hunger = Math.min(100, updatedPokemon.hunger + 20);
+      updatedPokemon.experience += EXPERIENCE_POINTS.FEED;
+      break;
+    case "play":
+      updatedPokemon.happiness = Math.min(100, updatedPokemon.happiness + 15);
+      updatedPokemon.energy = Math.max(0, updatedPokemon.energy - 5); // Playing takes energy
+      updatedPokemon.experience += EXPERIENCE_POINTS.PLAY;
+      break;
+    case "clean":
+      updatedPokemon.cleanliness = Math.min(
+        100,
+        updatedPokemon.cleanliness + 25
+      );
+      updatedPokemon.experience += EXPERIENCE_POINTS.CLEAN;
+      break;
+    case "sleep":
+      updatedPokemon.energy = Math.min(100, updatedPokemon.energy + 30);
+      updatedPokemon.hunger = Math.max(0, updatedPokemon.hunger - 5); // Sleeping makes Pokemon hungry
+      updatedPokemon.experience += EXPERIENCE_POINTS.SLEEP;
+      break;
+  }
+
+  // Improve health a bit if caring for the Pokemon
+  updatedPokemon.health = Math.min(100, updatedPokemon.health + 2);
+
+  // Update lastCaredFor timestamp
+  updatedPokemon.lastCaredFor = new Date().toISOString();
+
+  // Check if Pokemon should level up
+  updatedPokemon = checkLevelUp(updatedPokemon);
+
+  return updatedPokemon;
+}
+
+/**
+ * Check if the Pokémon has earned enough experience to level up
+ */
+export function checkLevelUp(pokemon: PokemonData): PokemonData {
+  // Clone the pokemon to avoid direct mutation
+  const updatedPokemon = { ...pokemon };
+
+  // Level cap at 10 (or whatever the highest level in your game is)
+  if (updatedPokemon.level >= EXPERIENCE_PER_LEVEL.length) {
+    return updatedPokemon;
+  }
+
+  // Check if experience is enough for next level
+  const expNeededForNextLevel = EXPERIENCE_PER_LEVEL[updatedPokemon.level];
+
+  if (updatedPokemon.experience >= expNeededForNextLevel) {
+    // Level up!
+    updatedPokemon.level += 1;
+
+    // Boost stats as a reward for leveling up
+    updatedPokemon.hunger = Math.min(
+      100,
+      updatedPokemon.hunger + LEVEL_UP_STAT_BOOST
+    );
+    updatedPokemon.happiness = Math.min(
+      100,
+      updatedPokemon.happiness + LEVEL_UP_STAT_BOOST
+    );
+    updatedPokemon.cleanliness = Math.min(
+      100,
+      updatedPokemon.cleanliness + LEVEL_UP_STAT_BOOST
+    );
+    updatedPokemon.energy = Math.min(
+      100,
+      updatedPokemon.energy + LEVEL_UP_STAT_BOOST
+    );
+    updatedPokemon.health = Math.min(
+      100,
+      updatedPokemon.health + LEVEL_UP_STAT_BOOST
+    );
+  }
+
+  return updatedPokemon;
+}
+
+/**
+ * Check if the Pokémon is eligible for evolution
+ */
+export function canEvolve(pokemon: PokemonData): boolean {
+  return pokemon.level >= EVOLUTION_LEVEL && Boolean(pokemon.evolvesTo);
+}
+
+/**
+ * Get a friendly status description based on the Pokémon's stats
+ */
+export function getPokemonStatus(pokemon: PokemonData): string {
+  if (pokemon.health < 20) {
+    return "Sick";
+  } else if (pokemon.hunger < 20) {
+    return "Hungry";
+  } else if (pokemon.happiness < 20) {
+    return "Sad";
+  } else if (pokemon.cleanliness < 20) {
+    return "Dirty";
+  } else if (pokemon.energy < 20) {
+    return "Tired";
+  } else if (pokemon.happiness > 80 && pokemon.hunger > 80) {
+    return "Happy";
+  } else {
+    return "Normal";
+  }
+}
