@@ -22,7 +22,7 @@ A Tamagotchi-style mobile app where you can adopt and care for your own Pokémon
   <img src="https://github.com/gabrielumatch/pokemon/blob/main/assets/readme/3.jpg" alt="Welcome Screen" width="20%" />
   <img src="https://github.com/gabrielumatch/pokemon/blob/main/assets/readme/4.jpg" alt="Welcome Screen" width="20%" />
   <img src="https://github.com/gabrielumatch/pokemon/blob/main/assets/readme/5.jpg" alt="Welcome Screen" width="20%" />
-  <img src="https://github.com/gabrielumatch/pokemon/blob/main/assets/readme/6.png" alt="Welcome Screen" width="50%" />
+  <img src="https://github.com/gabrielumatch/pokemon/blob/main/assets/readme/6.png" alt="Welcome Screen" width="30%" />
 </div>
 
 ## 🏗️ Architecture
