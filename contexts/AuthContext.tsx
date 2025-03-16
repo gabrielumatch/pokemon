@@ -103,8 +103,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Update state
       setUser(userData);
 
-      // Navigate to onboarding
-      router.replace("/onboarding");
+      // Navigate to onboarding/welcome
+      router.replace("/onboarding/welcome");
     } catch (error) {
       console.error("Sign up failed", error);
       throw error;

@@ -81,9 +81,13 @@ export default function StarterPokemonScreen() {
         })
       );
 
-      // Mark onboarding as completed and navigate to the main app
+      // Mark onboarding as completed
       await AsyncStorage.setItem("@pokemon_onboarding_completed", "true");
-      router.replace("/");
+
+      console.log("Onboarding completed, redirecting to main app");
+
+      // Navigate to the main app
+      router.replace("/(tabs)");
     } catch (err) {
       setError("Could not save your selection. Please try again.");
       console.error(err);
