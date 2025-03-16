@@ -83,6 +83,8 @@ export default function StarterPokemonScreen() {
 
       // Mark onboarding as completed and navigate to the main app
       await AsyncStorage.setItem("@pokemon_onboarding_completed", "true");
+
+      // Navigate to the main app
       router.replace("/");
     } catch (err) {
       setError("Could not save your selection. Please try again.");

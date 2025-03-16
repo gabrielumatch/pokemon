@@ -38,8 +38,15 @@ export default function Gender() {
     try {
       await AsyncStorage.setItem("@pokemon_trainer_gender", selectedGender);
 
-      // Navigate to the starter Pokémon selection screen
-      router.push("/onboarding/starter-pokemon");
+      // Check if we have starter pokemon data
+      const pokemonData = await AsyncStorage.getItem("@pokemon_starter");
+      if (pokemonData) {
+        // If we have all data, go to main app
+        router.replace("/");
+      } else {
+        // If we don't have pokemon data, go to pokemon selection
+        router.push("/onboarding/starter-pokemon");
+      }
     } catch (e) {
       setError("Could not save your selection. Please try again.");
     }
