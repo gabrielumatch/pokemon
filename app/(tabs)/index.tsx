@@ -26,37 +26,47 @@ export default function PokemonCareScreen() {
   const [showEvolutionModal, setShowEvolutionModal] = useState(false);
   // Add ref to track if an update is already in progress
   const isUpdatingRef = useRef(false);
+  const pokemonRef = useRef<PokemonData | null>(null);
 
   // Load Pokémon data when the component mounts
   useEffect(() => {
     loadPokemon();
   }, []);
 
-  // Set up interval to update stats every minute
+  // Keep a reference to the current Pokemon state
+  useEffect(() => {
+    pokemonRef.current = pokemon;
+  }, [pokemon]);
+
+  // Set up interval to update stats every minute (separated from immediate update)
   useEffect(() => {
     if (!pokemon) return;
 
-    // Update stats periodically with interval, not immediately
+    // Set up interval for periodic updates
     const intervalId = setInterval(() => {
       if (!isUpdatingRef.current) {
+        console.log("Interval tick: applying stat decay");
         updatePokemonStats();
       }
-    }, 60000); // Every minute
+    }, 60000); // Every minute (use 10000 for testing)
 
     return () => clearInterval(intervalId);
-  }, []); // Remove pokemon from dependencies - we'll use ref instead
+  }, []); // No dependencies - interval set up once when component mounts
 
   // Update Pokémon stats based on time elapsed
   const updatePokemonStats = useCallback(() => {
-    if (!pokemon || isUpdatingRef.current) return;
+    const currentPokemon = pokemonRef.current;
+    if (!currentPokemon || isUpdatingRef.current) return;
 
     isUpdatingRef.current = true;
-    const updatedPokemon = calculateStatDecay(pokemon);
+    console.log("Updating Pokemon stats, decay applied");
+
+    const updatedPokemon = calculateStatDecay(currentPokemon);
     setPokemon(updatedPokemon);
     savePokemon(updatedPokemon).finally(() => {
       isUpdatingRef.current = false;
     });
-  }, [pokemon]);
+  }, []);
 
   // Load Pokémon data from AsyncStorage
   const loadPokemon = async () => {

@@ -1,11 +1,11 @@
 // Constants for Pokémon stat decay
 export const DECAY_RATES = {
   // Points lost per hour for each stat
-  HUNGER: 5,
-  HAPPINESS: 3,
-  CLEANLINESS: 4,
-  ENERGY: 2,
-  HEALTH: 1,
+  HUNGER: 15,
+  HAPPINESS: 10,
+  CLEANLINESS: 12,
+  ENERGY: 8,
+  HEALTH: 3,
 };
 
 // Experience points gained for each care action

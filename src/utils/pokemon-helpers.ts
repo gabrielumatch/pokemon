@@ -9,6 +9,7 @@ import {
   CRITICAL_STAT_THRESHOLD,
 } from "../constants/pokemon-constants";
 
+// Expanded Pokemon data interface to include evolution chain information
 export interface PokemonData {
   id: number;
   name: string;
@@ -24,6 +25,15 @@ export interface PokemonData {
   lastCaredFor: string;
   evolvesTo?: number | null;
   evolutionStage?: number; // 0 = base, 1 = first evolution, 2 = final evolution
+  evolutionDetails?: EvolutionDetail; // Updated to use the shared type
+}
+
+// Shared evolution detail type
+export interface EvolutionDetail {
+  evolvesTo: number | null; // Pokemon ID to evolve to
+  minLevel: number; // Level required for evolution
+  evolutionName?: string; // Name of the evolved form (optional)
+  evolutionSprite?: string; // Sprite URL of the evolved form (optional)
 }
 
 /**
@@ -38,6 +48,14 @@ export function calculateStatDecay(pokemon: PokemonData): PokemonData {
     0,
     (now.getTime() - lastCaredFor.getTime()) / (1000 * 60 * 60)
   );
+
+  // If less than a minute has passed, no need to update
+  if (hoursSinceLastCare < 0.016) {
+    // 0.016 hours = ~1 minute
+    return pokemon;
+  }
+
+  console.log(`Hours since last care: ${hoursSinceLastCare.toFixed(4)}`);
 
   // Calculate stat decay based on time
   const hungerDecay = DECAY_RATES.HUNGER * hoursSinceLastCare;
@@ -64,7 +82,7 @@ export function calculateStatDecay(pokemon: PokemonData): PokemonData {
     healthDecay += HEALTH_IMPACT.LOW_CLEANLINESS * hoursSinceLastCare;
   }
 
-  // Update Pokémon stats with decay (ensure they don't go below 0)
+  // Only update the lastCaredFor timestamp when an action is performed, not during decay
   const updatedPokemon = {
     ...pokemon,
     hunger: Math.max(0, pokemon.hunger - hungerDecay),
@@ -72,7 +90,6 @@ export function calculateStatDecay(pokemon: PokemonData): PokemonData {
     cleanliness: Math.max(0, pokemon.cleanliness - cleanlinessDecay),
     energy: Math.max(0, pokemon.energy - energyDecay),
     health: Math.max(0, pokemon.health - healthDecay),
-    lastCaredFor: now.toISOString(),
   };
 
   return updatedPokemon;
@@ -174,13 +191,21 @@ export function checkLevelUp(pokemon: PokemonData): PokemonData {
  * Check if the Pokémon is eligible for evolution
  */
 export function canEvolve(pokemon: PokemonData): boolean {
-  // If the Pokemon has no evolution defined, it can't evolve
+  // If we have detailed evolution data, use that
+  if (pokemon.evolutionDetails) {
+    return (
+      pokemon.evolutionDetails.evolvesTo !== null &&
+      pokemon.level >= pokemon.evolutionDetails.minLevel
+    );
+  }
+
+  // Fallback to the old system for backward compatibility
   if (!pokemon.evolvesTo) return false;
 
   // Set evolution stage to 0 (base form) if not defined
   const currentStage = pokemon.evolutionStage || 0;
 
-  // Check if Pokémon meets level requirements based on current evolution stage
+  // Use the predefined evolution levels based on stage
   if (currentStage === 0 && pokemon.level >= EVOLUTION_LEVELS.FIRST) {
     return true; // Base form can evolve at level 10
   } else if (currentStage === 1 && pokemon.level >= EVOLUTION_LEVELS.SECOND) {
@@ -209,4 +234,34 @@ export function getPokemonStatus(pokemon: PokemonData): string {
   } else {
     return "Normal";
   }
+}
+
+// Guide for evolution levels of first generation starters
+export const STARTER_EVOLUTION_LEVELS: {
+  [key: number]: EvolutionDetail;
+} = {
+  // Bulbasaur line
+  1: { evolvesTo: 2, minLevel: 16 }, // Bulbasaur → Ivysaur at level 16
+  2: { evolvesTo: 3, minLevel: 32 }, // Ivysaur → Venusaur at level 32
+
+  // Charmander line
+  4: { evolvesTo: 5, minLevel: 16 }, // Charmander → Charmeleon at level 16
+  5: { evolvesTo: 6, minLevel: 36 }, // Charmeleon → Charizard at level 36
+
+  // Squirtle line
+  7: { evolvesTo: 8, minLevel: 16 }, // Squirtle → Wartortle at level 16
+  8: { evolvesTo: 9, minLevel: 36 }, // Wartortle → Blastoise at level 36
+
+  // Pikachu line
+  25: { evolvesTo: 26, minLevel: 30 }, // Pikachu → Raichu at level 30 (with Thunder Stone)
+
+  // Eevee has multiple evolutions, but for simplicity:
+  133: { evolvesTo: 134, minLevel: 25 }, // Eevee → Vaporeon at level 25 (with Water Stone)
+};
+
+/**
+ * Get evolution details for a specific Pokémon by ID
+ */
+export function getEvolutionDetails(pokemonId: number) {
+  return STARTER_EVOLUTION_LEVELS[pokemonId] || null;
 }

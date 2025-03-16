@@ -8,7 +8,11 @@ import {
   Animated,
   Image,
 } from "react-native";
-import { PokemonData } from "@/src/utils/pokemon-helpers";
+import {
+  PokemonData,
+  STARTER_EVOLUTION_LEVELS,
+  EvolutionDetail,
+} from "@/src/utils/pokemon-helpers";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import styled from "styled-components/native";
 
@@ -58,27 +62,39 @@ export default function EvolutionModal({
   }, [phase]);
 
   const fetchEvolutionData = async () => {
-    if (!pokemon.evolvesTo) return;
-
     try {
-      // Determine the current evolution stage (default to 0 if not set)
-      const currentStage = pokemon.evolutionStage || 0;
+      // Get the evolution details based on the Pokémon's ID
+      const evolutionInfo: EvolutionDetail | null =
+        pokemon.evolutionDetails ||
+        STARTER_EVOLUTION_LEVELS[pokemon.id] ||
+        null;
 
-      // Determine if this is the first or second evolution
-      const newStage = currentStage + 1;
+      if (!evolutionInfo || !evolutionInfo.evolvesTo) {
+        console.error("No evolution data found for this Pokémon");
+        onClose();
+        return;
+      }
 
-      // For final evolution (stage 2), we might not have another evolution target
-      const nextEvolution = newStage >= 2 ? null : pokemon.evolvesTo;
+      // Get next evolution ID
+      const nextEvolutionId = evolutionInfo.evolvesTo;
 
-      // Create the evolved Pokemon with updated evolution stage
+      // Get the next evolution's details
+      const nextEvolutionDetails = STARTER_EVOLUTION_LEVELS[nextEvolutionId];
+
+      // For a full app, you would fetch actual data from the PokeAPI
+      // For now, we'll construct the evolved Pokémon with the known evolution ID
+
+      // Create the evolved Pokémon
       const evolved: PokemonData = {
         ...pokemon,
-        id: pokemon.evolvesTo,
-        name: `Evolved ${pokemon.name}`, // In a real app, get actual evolved name
+        id: nextEvolutionId,
+        name: getPokemonNameById(nextEvolutionId),
         level: pokemon.level,
-        sprite: pokemon.sprite.replace(`${pokemon.id}`, `${pokemon.evolvesTo}`), // Assumes sprite URLs follow a pattern
-        evolvesTo: nextEvolution, // Set next evolution target or null if final form
-        evolutionStage: newStage, // Update the evolution stage
+        sprite: pokemon.sprite.replace(`${pokemon.id}`, `${nextEvolutionId}`),
+        evolutionStage: (pokemon.evolutionStage || 0) + 1,
+        // Update with next evolution details if available
+        evolutionDetails: nextEvolutionDetails || undefined,
+        evolvesTo: nextEvolutionDetails?.evolvesTo || null,
       };
 
       setEvolvedPokemon(evolved);
@@ -91,6 +107,29 @@ export default function EvolutionModal({
       console.error("Error fetching evolution data:", error);
       onClose();
     }
+  };
+
+  // Helper function to get Pokémon name from ID (simplified)
+  const getPokemonNameById = (id: number): string => {
+    const pokemonNames: { [key: number]: string } = {
+      1: "Bulbasaur",
+      2: "Ivysaur",
+      3: "Venusaur",
+      4: "Charmander",
+      5: "Charmeleon",
+      6: "Charizard",
+      7: "Squirtle",
+      8: "Wartortle",
+      9: "Blastoise",
+      25: "Pikachu",
+      26: "Raichu",
+      133: "Eevee",
+      134: "Vaporeon",
+      135: "Jolteon",
+      136: "Flareon",
+    };
+
+    return pokemonNames[id] || `Pokémon #${id}`;
   };
 
   const animateEvolution = () => {
