@@ -17,10 +17,12 @@ A Tamagotchi-style mobile app where you can adopt and care for your own Pokémon
 ## 📱 Screenshots
 
 <div style="display: flex; justify-content: space-between; flex-wrap: wrap;">
-  <img src="https://github.com/gabrielumatch/pokemon/blob/main/assets/readme/1.jpg" alt="Welcome Screen" width="30%" />
-  https://github.com/gabrielumatch/pokemon/blob/main/assets/readme/1.jpg
-  <img src="https://placeholder-for-pokemon-care-screen.png" alt="Pokémon Care Screen" width="30%" />
-  <img src="https://placeholder-for-evolution-screen.png" alt="Evolution Screen" width="30%" />
+  <img src="https://github.com/gabrielumatch/pokemon/blob/main/assets/readme/1.jpg" alt="Welcome Screen" width="20%" />
+  <img src="https://github.com/gabrielumatch/pokemon/blob/main/assets/readme/2.jpg" alt="Welcome Screen" width="20%" />
+  <img src="https://github.com/gabrielumatch/pokemon/blob/main/assets/readme/3.jpg" alt="Welcome Screen" width="20%" />
+  <img src="https://github.com/gabrielumatch/pokemon/blob/main/assets/readme/4.jpg" alt="Welcome Screen" width="20%" />
+  <img src="https://github.com/gabrielumatch/pokemon/blob/main/assets/readme/5.jpg" alt="Welcome Screen" width="20%" />
+  <img src="https://github.com/gabrielumatch/pokemon/blob/main/assets/readme/6.png" alt="Welcome Screen" width="20%" />
 </div>
 
 ## 🏗️ Architecture
