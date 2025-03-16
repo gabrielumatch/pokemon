@@ -3,6 +3,10 @@ description:
 globs: 
 alwaysApply: true
 ---
+# API
+
+https://pokeapi.co/docs/v2#info
+
 # Pokémon Tamagotchi Game
 
 ## Game Concept

@@ -3,9 +3,9 @@ import { Stack, Tabs } from "expo-router";
 export default function RootLayout() {
   return (
     <Tabs>
-      <Tabs.Screen name="index" />
-      <Tabs.Screen name="store" />
-      <Tabs.Screen name="profile" />
+      <Tabs.Screen name="index" options={{ headerShown: false }} />
+      <Tabs.Screen name="store" options={{ headerShown: false }} />
+      <Tabs.Screen name="profile" options={{ headerShown: false }} />
     </Tabs>
   );
 }

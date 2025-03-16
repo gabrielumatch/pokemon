@@ -9,6 +9,8 @@ alwaysApply: true
 - We are using Expo SDK 52 and Expo Router 4
 - Always check the [Expo Documentation](mdc:https:/docs.expo.dev) when implementing new features
 - Always check the [Expo Router Documentation](mdc:https:/expo.github.io/router/docs) for routing-specific implementations
+- Async Storage
+- Responsive
 
 ## Styling Guidelines
 - Always use styled-components for styling
