@@ -7,9 +7,11 @@ export default function Welcome() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
-        <View style={styles.logoPlaceholder}>
-          <Text style={styles.logoText}>Pokémon Care</Text>
-        </View>
+        <Image
+          source={require("@/assets/images/logo.png")}
+          style={styles.logo}
+          resizeMode="contain"
+        />
 
         <View style={styles.welcomeSection}>
           <Text style={styles.title}>Welcome to Pokémon Care!</Text>
@@ -17,9 +19,11 @@ export default function Welcome() {
             Your journey to becoming a Pokémon trainer begins here
           </Text>
 
-          <View style={styles.professorPlaceholder}>
-            <Text style={styles.professorText}>Professor Oak</Text>
-          </View>
+          <Image
+            source={require("@/assets/images/professor.png")}
+            style={styles.professorImage}
+            resizeMode="contain"
+          />
 
           <Text style={styles.description}>
             I'm Professor Oak! I'll help you get started on your adventure.
@@ -49,19 +53,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  logoPlaceholder: {
+  logo: {
     width: 200,
     height: 80,
     marginTop: 20,
-    backgroundColor: "#ee6b2f",
-    justifyContent: "center",
-    alignItems: "center",
-    borderRadius: 10,
-  },
-  logoText: {
-    color: "#fff",
-    fontSize: 24,
-    fontWeight: "bold",
   },
   welcomeSection: {
     alignItems: "center",
@@ -80,20 +75,10 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginBottom: 30,
   },
-  professorPlaceholder: {
+  professorImage: {
     width: 250,
     height: 250,
-    backgroundColor: "#f2f2f2",
-    justifyContent: "center",
-    alignItems: "center",
-    borderRadius: 125,
     marginBottom: 30,
-    borderWidth: 2,
-    borderColor: "#3a5da8",
-  },
-  professorText: {
-    fontSize: 24,
-    color: "#3a5da8",
   },
   description: {
     fontSize: 16,

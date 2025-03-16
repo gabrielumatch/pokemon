@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
+  Image,
 } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -42,9 +43,11 @@ export default function Name() {
       >
         <View style={styles.content}>
           <View style={styles.header}>
-            <View style={styles.professorPlaceholder}>
-              <Text style={styles.professorText}>Professor Oak</Text>
-            </View>
+            <Image
+              source={require("@/assets/images/professor.png")}
+              style={styles.professorImage}
+              resizeMode="contain"
+            />
             <Text style={styles.title}>What's your name?</Text>
           </View>
 
@@ -96,20 +99,10 @@ const styles = StyleSheet.create({
     width: "100%",
     marginTop: 20,
   },
-  professorPlaceholder: {
+  professorImage: {
     width: 150,
     height: 150,
-    backgroundColor: "#f2f2f2",
-    justifyContent: "center",
-    alignItems: "center",
-    borderRadius: 75,
     marginBottom: 20,
-    borderWidth: 2,
-    borderColor: "#3a5da8",
-  },
-  professorText: {
-    fontSize: 20,
-    color: "#3a5da8",
   },
   title: {
     fontSize: 28,

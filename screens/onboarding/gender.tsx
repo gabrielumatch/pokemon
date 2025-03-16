@@ -58,11 +58,7 @@ export default function Gender() {
           selected={selectedGender === "boy"}
           onPress={() => handleSelectGender("boy")}
         >
-          <CharacterImage
-            source={{
-              uri: "https://archives.bulbagarden.net/media/upload/2/25/LGPE_Red.png",
-            }}
-          />
+          <CharacterImage source={require("@/assets/images/boy.png")} />
           <GenderText>Boy</GenderText>
         </GenderOption>
 
@@ -70,11 +66,7 @@ export default function Gender() {
           selected={selectedGender === "girl"}
           onPress={() => handleSelectGender("girl")}
         >
-          <CharacterImage
-            source={{
-              uri: "https://archives.bulbagarden.net/media/upload/0/04/LGPE_Green.png",
-            }}
-          />
+          <CharacterImage source={require("@/assets/images/girl.png")} />
           <GenderText>Girl</GenderText>
         </GenderOption>
       </GenderOptionsContainer>
