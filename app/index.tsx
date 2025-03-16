@@ -18,5 +18,5 @@ export default function IndexScreen() {
   }
 
   // Redirect to the tabs navigation instead of rendering the basic Index component
-  return <Redirect href="/(tabs)/index" />;
+  return <Redirect href="/(tabs)" />;
 }
