@@ -2,7 +2,7 @@
 
 A Tamagotchi-style mobile app where you can adopt and care for your own Pokémon. Feed, play with, clean, and rest your Pokémon to keep them happy and healthy. As you care for your Pokémon, they gain experience, level up, and can even evolve!
 
-  <img src="https://github.com/gabrielumatch/pokemon/blob/main/assets/images/logo.png" alt="Welcome Screen" width="20%" />
+  <img src="https://github.com/gabrielumatch/pokemon/blob/main/assets/images/logo.png" alt="Welcome Screen" width="40%" />
 
 
 ## 🌟 Features
