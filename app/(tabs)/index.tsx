@@ -21,6 +21,14 @@ import {
 } from "@/src/utils/pokemon-helpers";
 import { EXPERIENCE_PER_LEVEL } from "@/src/constants/pokemon-constants";
 import EvolutionModal from "@/screens/pokemon-care/EvolutionModal";
+import {
+  requestNotificationPermissions,
+  checkLowStats,
+  notifyLevelUp,
+  notifyEvolutionAvailable,
+  notifyEvolution,
+  scheduleReminder,
+} from "@/src/utils/notification-helpers";
 
 // Calculate the width percentage for the experience progress bar
 const getExpBarWidth = (pokemon: PokemonData): number => {
@@ -85,6 +93,21 @@ export default function PokemonCareScreen() {
     return () => clearInterval(intervalId);
   }, []); // No dependencies - interval set up once when component mounts
 
+  // Update the useEffect that sets up notifications to be simpler
+  useEffect(() => {
+    // Just log that notifications would be set up
+    console.log(
+      "Pokemon Care screen mounted - notifications would be set up here"
+    );
+
+    // Optionally show a welcome message
+    setTimeout(() => {
+      console.log(
+        "🔔 WELCOME: Welcome to Pokémon Care! Take good care of your Pokémon. Their stats will decrease over time!"
+      );
+    }, 1000);
+  }, []);
+
   // Update Pokémon stats based on time elapsed
   const updatePokemonStats = useCallback(() => {
     const currentPokemon = pokemonRef.current;
@@ -135,7 +158,7 @@ export default function PokemonCareScreen() {
   };
 
   // Handle care actions (feed, play, clean, sleep)
-  const handleAction = (action: "feed" | "play" | "clean" | "sleep") => {
+  const handleAction = async (action: "feed" | "play" | "clean" | "sleep") => {
     if (!pokemon) return;
 
     console.log(
@@ -145,35 +168,41 @@ export default function PokemonCareScreen() {
     // Update Pokémon stats based on action
     const updatedPokemon = performCareAction(pokemon, action);
     setPokemon(updatedPokemon);
-    savePokemon(updatedPokemon);
+    await savePokemon(updatedPokemon);
 
     console.log(
       `[ACTION] After ${action}, new XP: ${updatedPokemon.experience}, Level: ${updatedPokemon.level}`
     );
 
-    // Check if Pokémon can evolve
-    const canEvolveNow = canEvolve(updatedPokemon);
-    console.log(
-      `[ACTION] Can evolve check result: ${
-        canEvolveNow ? "YES - SHOULD EVOLVE" : "No - not ready yet"
-      }`
-    );
-
-    if (canEvolveNow) {
+    // Check if level up occurred
+    if (updatedPokemon.level > pokemon.level) {
       console.log(
-        `[ACTION] Showing evolution modal for ${updatedPokemon.name}`
+        `Level up occurred: ${pokemon.level} -> ${updatedPokemon.level}`
       );
-      setShowEvolutionModal(true);
+      notifyLevelUp(updatedPokemon, pokemon.level);
+
+      // Check if Pokemon can evolve after level up
+      if (canEvolve(updatedPokemon)) {
+        console.log(
+          `${updatedPokemon.name} can evolve at level ${updatedPokemon.level}!`
+        );
+        notifyEvolutionAvailable(updatedPokemon);
+        setShowEvolutionModal(true);
+      }
     }
+
+    // Check for low stats
+    checkLowStats(updatedPokemon);
   };
 
   // Handle evolution completion
-  const handleEvolutionComplete = (evolvedPokemon: PokemonData) => {
+  const handleEvolutionComplete = async (evolvedPokemon: any) => {
+    const originalPokemon = pokemon;
     setPokemon(evolvedPokemon);
-    Alert.alert(
-      "Evolution Complete!",
-      `Congratulations! Your Pokémon has evolved into ${evolvedPokemon.name}!`
-    );
+    await savePokemon(evolvedPokemon);
+
+    // Notify about successful evolution - now synchronous
+    notifyEvolution(originalPokemon, evolvedPokemon);
   };
 
   // Render loading indicator

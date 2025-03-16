@@ -1,9 +1,9 @@
-import { useProtectedRoute } from "@/hooks/useProtectedRoute";
 import { View, ActivityIndicator } from "react-native";
 import { Redirect } from "expo-router";
+import { useAuth } from "@/contexts/AuthContext";
 
-export default function IndexScreen() {
-  const { isAuthenticated, isLoading } = useProtectedRoute();
+function RedirectComponent() {
+  const { user, isLoading } = useAuth();
 
   if (isLoading) {
     return (
@@ -13,10 +13,18 @@ export default function IndexScreen() {
     );
   }
 
-  if (!isAuthenticated) {
-    return null; // useProtectedRoute will handle redirection
+  if (!user) {
+    return <Redirect href="/(auth)/login" />;
   }
 
-  // Redirect to the tabs navigation instead of rendering the basic Index component
+  // Redirect to the tabs navigation
   return <Redirect href="/(tabs)" />;
+}
+
+export default function IndexScreen() {
+  return (
+    <View style={{ flex: 1 }}>
+      <RedirectComponent />
+    </View>
+  );
 }

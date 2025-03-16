@@ -93,3 +93,12 @@ export const EVOLUTION_LEVEL = EVOLUTION_LEVELS.FIRST;
 
 // Threshold for critically low stats
 export const CRITICAL_STAT_THRESHOLD = 30;
+
+// Add notification threshold constants at the end of the file
+
+// Critical thresholds for Pokémon stats
+export const HUNGER_CRITICAL = 20;
+export const HAPPINESS_CRITICAL = 20;
+export const CLEANLINESS_CRITICAL = 20;
+export const ENERGY_CRITICAL = 20;
+export const HEALTH_CRITICAL = 30;
