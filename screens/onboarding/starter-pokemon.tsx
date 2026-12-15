@@ -169,6 +169,9 @@ export default function StarterPokemonSelection() {
         String(selectedPokemon)
       );
 
+      // Mark onboarding as done so the protected tabs stop redirecting here
+      await AsyncStorage.setItem("@pokemon_onboarding_completed", "true");
+
       // Navigate to the main app (tabs)
       router.replace("/(tabs)");
     } catch (error) {

@@ -22,10 +22,19 @@ export function useProtectedRoute() {
         const onboardingCompleted = await AsyncStorage.getItem(
           "@pokemon_onboarding_completed"
         );
+        let hasCompletedOnboarding = onboardingCompleted === "true";
 
-        setOnboardingState({
-          hasCompletedOnboarding: onboardingCompleted === "true",
-        });
+        // Players who picked a starter before the flag existed have finished
+        // onboarding too; record that so the check is cheap next time
+        if (!hasCompletedOnboarding) {
+          const starter = await AsyncStorage.getItem("@pokemon_starter");
+          if (starter) {
+            hasCompletedOnboarding = true;
+            await AsyncStorage.setItem("@pokemon_onboarding_completed", "true");
+          }
+        }
+
+        setOnboardingState({ hasCompletedOnboarding });
 
         setIsLoading(false);
       } catch (error) {
