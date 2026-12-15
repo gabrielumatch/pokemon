@@ -23,6 +23,7 @@ export interface PokemonData {
   energy: number;
   health: number;
   lastCaredFor: string;
+  lastDecayAt?: string; // When stat decay was last applied (falls back to lastCaredFor)
   evolvesTo?: number | null;
   evolutionStage?: number; // 0 = base, 1 = first evolution, 2 = final evolution
   evolutionDetails?: EvolutionDetail; // Updated to use the shared type
@@ -37,62 +38,64 @@ export interface EvolutionDetail {
 }
 
 /**
- * Calculate how much stats have decayed since the last time the Pokémon was cared for
+ * Apply the stat decay accumulated since decay was last applied.
+ *
+ * Elapsed time is measured from `lastDecayAt` (or `lastCaredFor` for data saved
+ * before that field existed), and `lastDecayAt` is advanced to `now`, so the
+ * same period is never subtracted twice.
  */
-export function calculateStatDecay(pokemon: PokemonData): PokemonData {
-  const now = new Date();
-  const lastCaredFor = new Date(pokemon.lastCaredFor);
+export function calculateStatDecay(
+  pokemon: PokemonData,
+  now: Date = new Date()
+): PokemonData {
+  const decayFrom = new Date(pokemon.lastDecayAt ?? pokemon.lastCaredFor);
 
-  // Calculate hours since last cared for
-  const hoursSinceLastCare = Math.max(
+  // Calculate hours since decay was last applied
+  const hoursSinceLastDecay = Math.max(
     0,
-    (now.getTime() - lastCaredFor.getTime()) / (1000 * 60 * 60)
+    (now.getTime() - decayFrom.getTime()) / (1000 * 60 * 60)
   );
 
-  // If less than a minute has passed, no need to update
-  if (hoursSinceLastCare < 0.016) {
-    // 0.016 hours = ~1 minute
+  // If less than a minute has passed, leave everything (including the
+  // timestamp) untouched so the time keeps accumulating
+  if (hoursSinceLastDecay < 1 / 60) {
     return pokemon;
   }
 
-  console.log(`Hours since last care: ${hoursSinceLastCare.toFixed(4)}`);
-
   // Calculate stat decay based on time
-  const hungerDecay = DECAY_RATES.HUNGER * hoursSinceLastCare;
-  const happinessDecay = DECAY_RATES.HAPPINESS * hoursSinceLastCare;
-  const cleanlinessDecay = DECAY_RATES.CLEANLINESS * hoursSinceLastCare;
-  const energyDecay = DECAY_RATES.ENERGY * hoursSinceLastCare;
+  const hungerDecay = DECAY_RATES.HUNGER * hoursSinceLastDecay;
+  const happinessDecay = DECAY_RATES.HAPPINESS * hoursSinceLastDecay;
+  const cleanlinessDecay = DECAY_RATES.CLEANLINESS * hoursSinceLastDecay;
+  const energyDecay = DECAY_RATES.ENERGY * hoursSinceLastDecay;
 
   // Calculate additional health decay if other stats are critically low
-  let healthDecay = DECAY_RATES.HEALTH * hoursSinceLastCare;
+  let healthDecay = DECAY_RATES.HEALTH * hoursSinceLastDecay;
 
   if (pokemon.hunger - hungerDecay < CRITICAL_STAT_THRESHOLD) {
-    healthDecay += HEALTH_IMPACT.LOW_HUNGER * hoursSinceLastCare;
+    healthDecay += HEALTH_IMPACT.LOW_HUNGER * hoursSinceLastDecay;
   }
 
   if (pokemon.happiness - happinessDecay < CRITICAL_STAT_THRESHOLD) {
-    healthDecay += HEALTH_IMPACT.LOW_HAPPINESS * hoursSinceLastCare;
+    healthDecay += HEALTH_IMPACT.LOW_HAPPINESS * hoursSinceLastDecay;
   }
 
   if (pokemon.energy - energyDecay < CRITICAL_STAT_THRESHOLD) {
-    healthDecay += HEALTH_IMPACT.LOW_ENERGY * hoursSinceLastCare;
+    healthDecay += HEALTH_IMPACT.LOW_ENERGY * hoursSinceLastDecay;
   }
 
   if (pokemon.cleanliness - cleanlinessDecay < CRITICAL_STAT_THRESHOLD) {
-    healthDecay += HEALTH_IMPACT.LOW_CLEANLINESS * hoursSinceLastCare;
+    healthDecay += HEALTH_IMPACT.LOW_CLEANLINESS * hoursSinceLastDecay;
   }
 
-  // Only update the lastCaredFor timestamp when an action is performed, not during decay
-  const updatedPokemon = {
+  return {
     ...pokemon,
     hunger: Math.max(0, pokemon.hunger - hungerDecay),
     happiness: Math.max(0, pokemon.happiness - happinessDecay),
     cleanliness: Math.max(0, pokemon.cleanliness - cleanlinessDecay),
     energy: Math.max(0, pokemon.energy - energyDecay),
     health: Math.max(0, pokemon.health - healthDecay),
+    lastDecayAt: now.toISOString(),
   };
-
-  return updatedPokemon;
 }
 
 /**
