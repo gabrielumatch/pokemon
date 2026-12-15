@@ -78,21 +78,6 @@ export default function PokemonCareScreen() {
     pokemonRef.current = pokemon;
   }, [pokemon]);
 
-  // Set up interval to update stats every minute (separated from immediate update)
-  useEffect(() => {
-    if (!pokemon) return;
-
-    // Set up interval for periodic updates
-    const intervalId = setInterval(() => {
-      if (!isUpdatingRef.current) {
-        console.log("Interval tick: applying stat decay");
-        updatePokemonStats();
-      }
-    }, 60000); // Every minute (use 10000 for testing)
-
-    return () => clearInterval(intervalId);
-  }, []); // No dependencies - interval set up once when component mounts
-
   // Update the useEffect that sets up notifications to be simpler
   useEffect(() => {
     // Just log that notifications would be set up
@@ -108,20 +93,30 @@ export default function PokemonCareScreen() {
     }, 1000);
   }, []);
 
-  // Update Pokémon stats based on time elapsed
+  // Apply the decay accumulated since the last update
   const updatePokemonStats = useCallback(() => {
     const currentPokemon = pokemonRef.current;
     if (!currentPokemon || isUpdatingRef.current) return;
 
-    isUpdatingRef.current = true;
-    console.log("Updating Pokemon stats, decay applied");
-
     const updatedPokemon = calculateStatDecay(currentPokemon);
+    if (updatedPokemon === currentPokemon) return; // under a minute, nothing to apply
+
+    isUpdatingRef.current = true;
+    pokemonRef.current = updatedPokemon;
     setPokemon(updatedPokemon);
     savePokemon(updatedPokemon).finally(() => {
       isUpdatingRef.current = false;
     });
   }, []);
+
+  // Apply decay every minute once the Pokémon has loaded
+  const hasPokemon = pokemon !== null;
+  useEffect(() => {
+    if (!hasPokemon) return;
+
+    const intervalId = setInterval(updatePokemonStats, 60000);
+    return () => clearInterval(intervalId);
+  }, [hasPokemon, updatePokemonStats]);
 
   // Load Pokémon data from AsyncStorage
   const loadPokemon = async () => {
@@ -131,8 +126,9 @@ export default function PokemonCareScreen() {
       if (pokemonData) {
         const parsedPokemon = JSON.parse(pokemonData) as PokemonData;
 
-        // Apply stat decay based on time since last cared for
+        // Apply the decay accumulated while the app was closed
         const updatedPokemon = calculateStatDecay(parsedPokemon);
+        pokemonRef.current = updatedPokemon;
         setPokemon(updatedPokemon);
         savePokemon(updatedPokemon);
       } else {
@@ -167,6 +163,7 @@ export default function PokemonCareScreen() {
 
     // Update Pokémon stats based on action
     const updatedPokemon = performCareAction(pokemon, action);
+    pokemonRef.current = updatedPokemon;
     setPokemon(updatedPokemon);
     await savePokemon(updatedPokemon);
 
@@ -198,6 +195,7 @@ export default function PokemonCareScreen() {
   // Handle evolution completion
   const handleEvolutionComplete = async (evolvedPokemon: any) => {
     const originalPokemon = pokemon;
+    pokemonRef.current = evolvedPokemon;
     setPokemon(evolvedPokemon);
     await savePokemon(evolvedPokemon);
 
