@@ -57,7 +57,7 @@ const STARTER_POKEMON = [
 ];
 
 // Type colors for badges
-const TYPE_COLORS = {
+const TYPE_COLORS: Record<string, string> = {
   normal: "#A8A77A",
   fire: "#EE8130",
   water: "#6390F0",
@@ -91,7 +91,9 @@ const logEvolutionDetails = () => {
         evolutionDetails.minLevel
       }
         • Next evolution details: ${JSON.stringify(
-          STARTER_EVOLUTION_LEVELS[evolutionDetails.evolvesTo] || "None"
+          (evolutionDetails.evolvesTo !== null &&
+            STARTER_EVOLUTION_LEVELS[evolutionDetails.evolvesTo]) ||
+            "None"
         )}`);
     } else {
       console.log(
@@ -182,7 +184,11 @@ export default function StarterPokemonSelection() {
     }
   };
 
-  const renderPokemonCard = ({ item }) => {
+  const renderPokemonCard = ({
+    item,
+  }: {
+    item: (typeof STARTER_POKEMON)[number];
+  }) => {
     const isSelected = selectedPokemon === item.id;
     return (
       <TouchableOpacity
