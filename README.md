@@ -22,7 +22,7 @@ A small mobile project covering the parts most apps need: file-based navigation 
   | Clean | cleanliness +25 | 3 |
   | Sleep | energy +30, hunger -5 | 4 |
 
-- **Time-based decay**: when the care screen loads, stats drop according to the hours since the last care action (per hour: hunger 15, happiness 10, cleanliness 12, energy 8, health 3). Each of the four needs that falls below 30 costs extra health. A Pokémon left alone while the app is closed has lower stats on return.
+- **Time-based decay**: stats drain in real time (per hour: hunger 15, happiness 10, cleanliness 12, energy 8, health 3). Decay is applied when the care screen loads and then once a minute while it is open, each time for the period since it was last applied, so no stretch of time counts twice. Each of the four needs that falls below 30 costs extra health. A Pokémon left alone while the app is closed has lower stats on return.
 - **Levelling** from an XP table (`src/constants/pokemon-constants.ts`) up to level 50; each level-up restores 10 points to every stat.
 - **Evolution** at the canonical levels for the included lines: Bulbasaur → Ivysaur (16) → Venusaur (32), Charmander → Charmeleon (16) → Charizard (36), Squirtle → Wartortle (16) → Blastoise (36), Pikachu → Raichu (30). Reaching the level opens a modal with a flashing animation, then swaps in the evolved form's name and sprite.
 
@@ -67,8 +67,11 @@ There is no global game store. Auth state lives in a React context (`contexts/Au
 | `user` | AuthContext | `{ email }` |
 | `@pokemon_trainer_name` | onboarding/name | trainer name |
 | `@pokemon_trainer_gender` | onboarding/gender | `boy` or `girl` |
-| `@pokemon_starter` | starter selection, care screen, evolution modal | the player's Pokémon: id, name, sprite, types, level, XP, five stats, `lastCaredFor`, evolution data |
+| `@pokemon_starter` | starter selection, care screen, evolution modal | the player's Pokémon: id, name, sprite, types, level, XP, five stats, `lastCaredFor`, `lastDecayAt`, evolution data |
 | `@user_starter_choice` | starter selection | chosen starter id |
+| `@pokemon_onboarding_completed` | starter selection (backfilled by `hooks/useProtectedRoute.ts` for older saves) | `true` once a starter is chosen; the Store and Profile tabs send the user to onboarding until it is set |
+
+Game data is kept on the device, not per account: logging out (Profile tab) removes only `user`, so logging back in returns to the same Pokémon.
 
 ### Game logic
 
@@ -105,17 +108,14 @@ npm start         # expo start: starts the Metro dev server
 
 `expo-dev-client` is a dependency, so `npm start` targets a development build by default. To use Expo Go instead, press `s` in the Metro terminal to switch; this works only with an Expo Go version that supports SDK 52.
 
-`npm run lint` runs `expo lint`.
+`npm run lint` runs `expo lint`. Unit tests for the decay rules live in `src/utils/__tests__/`; run them once with `npx jest --watchAll=false` (`npm test` starts Jest in watch mode).
 
-## Known limitations
+## Limitations
 
 - Authentication is a mock: any email with a 6+ character password is accepted, and passwords are not stored or checked.
 - The Store tab is a placeholder.
-- The Store and Profile tabs check an `@pokemon_onboarding_completed` flag that nothing writes yet, so opening them sends the user back to onboarding (which also makes the Profile tab's logout button unreachable).
-- Stat decay is applied only when the care screen loads. The once-a-minute timer in `app/(tabs)/index.tsx` never starts, because its effect runs before the Pokémon has loaded and has no dependencies. Decay also does not reset `lastCaredFor`, so reopening the app several times without a care action subtracts the same elapsed time more than once.
 - Need alerts and level-up/evolution "notifications" are only written to the console; `expo-notifications` is installed but not wired up.
 - `src/services/pokemon-api.service.ts` (PokeAPI client) is not used yet; starter data is hardcoded in the starter screen.
-- Jest is configured (`jest-expo`), but there are no tests.
 
 ## Acknowledgements
 
